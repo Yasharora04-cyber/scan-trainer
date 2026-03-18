@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scan Trainer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+    transition: background 0.15s ease;
+    background: #0a0a0a;
+  }
+
+  #arena {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #start-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    z-index: 10;
+    background: #0a0a0a;
+    transition: opacity 0.4s;
+  }
+
+  #start-screen h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 10vw, 96px);
+    letter-spacing: 6px;
+    color: #fff;
+    line-height: 1;
+    text-align: center;
+  }
+
+  #start-screen p {
+    font-size: 14px;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  #start-btn, #stop-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 14px 40px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: transparent;
+    color: #fff;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+  }
+
+  #start-btn:hover {
+    background: #fff;
+    color: #0a0a0a;
+    border-color: #fff;
+  }
+
+  #stop-btn {
+    position: fixed;
+    bottom: 28px;
+    right: 28px;
+    z-index: 20;
+    display: none;
+    font-size: 11px;
+    padding: 10px 24px;
+    border-color: rgba(0,0,0,0.2);
+    color: rgba(0,0,0,0.45);
+  }
+
+  #stop-btn:hover {
+    border-color: rgba(0,0,0,0.5);
+    color: #000;
+    background: transparent;
+  }
+
+  #stop-btn.visible { display: block; }
+
+  .speed-row {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 8px;
+  }
+
+  .speed-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+  }
+
+  .speed-btns { display: flex; gap: 6px; }
+
+  .speed-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    letter-spacing: 1px;
+    padding: 6px 14px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: transparent;
+    color: rgba(255,255,255,0.4);
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .speed-btn.active {
+    border-color: rgba(255,255,255,0.6);
+    color: #fff;
+  }
+
+  .config-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 420px;
+  }
+
+  .config-label {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    align-self: flex-start;
+    padding-left: 2px;
+  }
+
+  .range-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .range-row span {
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  .range-row input[type=range] {
+    flex: 1;
+    accent-color: #fff;
+    cursor: pointer;
+  }
+
+  .range-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: #fff;
+    min-width: 20px;
+    text-align: center;
+  }
+
+  .colour-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    width: 100%;
+  }
+
+  .colour-toggle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 3px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+    outline: none;
+    position: relative;
+  }
+
+  .colour-toggle.active {
+    border-color: #fff;
+    transform: scale(1.15);
+  }
+
+  .colour-toggle.inactive {
+    opacity: 0.25;
+    transform: scale(0.9);
+  }
+
+  .divider {
+    width: 100%;
+    max-width: 420px;
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+    margin: 4px 0;
+  }
+
+  #number-display {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(220px, 52vw, 560px);
+    line-height: 1;
+    pointer-events: none;
+    display: none;
+    color: rgba(0,0,0,0.85);
+    letter-spacing: -4px;
+  }
+
+  #number-display.visible { display: block; }
+  #number-display.flash-in { animation: flashIn 0.2s cubic-bezier(0.22,1,0.36,1) forwards; }
+
+  @keyframes flashIn {
+    from { transform: translate(-50%, -50%) scale(0.75); opacity: 0; }
+    to   { transform: translate(-50%, -50%) scale(1);    opacity: 1; }
+  }
+
+  #colour-label {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: rgba(0,0,0,0.3);
+    display: none;
+    z-index: 20;
+    white-space: nowrap;
+  }
+
+  #colour-label.visible { display: block; }
+
+  #counter {
+    position: fixed;
+    top: 24px;
+    left: 28px;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: rgba(0,0,0,0.3);
+    display: none;
+    z-index: 20;
+  }
+
+  #counter.visible { display: block; }
+
+  #rep-count {
+    font-size: 28px;
+    display: block;
+    color: rgba(0,0,0,0.4);
+    line-height: 1;
+  }
+</style>
+</head>
+<body>
+
+<div id="arena">
+  <div id="start-screen">
+    <h1>Scan<br>Trainer</h1>
+    <p>Number · Colour · Decide</p>
+    <div class="speed-row">
+      <span class="speed-label">Speed</span>
+      <div class="speed-btns">
+        <button class="speed-btn" data-min="4" data-max="4">Slow</button>
+        <button class="speed-btn active" data-min="2" data-max="2">Medium</button>
+        <button class="speed-btn" data-min="1" data-max="1">Fast</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="config-section">
+      <span class="config-label">Number Range</span>
+      <div class="range-row">
+        <span>Min</span>
+        <input type="range" id="num-min" min="1" max="10" value="1">
+        <span class="range-val" id="num-min-val">1</span>
+        <span style="margin:0 6px;opacity:0.3">—</span>
+        <span>Max</span>
+        <input type="range" id="num-max" min="1" max="10" value="10">
+        <span class="range-val" id="num-max-val">10</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="config-section">
+      <span class="config-label">Colours — tap to toggle</span>
+      <div class="colour-grid" id="colour-grid"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <button id="start-btn">Start Session</button>
+  </div>
+
+  <div id="number-display"></div>
+</div>
+
+<div id="counter">
+  <span id="rep-count">0</span>
+  Reps
+</div>
+
+<div id="colour-label"></div>
+<button id="stop-btn">Stop</button>
+
+<script>
+  const COLORS = [
+    { name: 'Red',    hex: '#FF3B3B' },
+    { name: 'Orange', hex: '#FF7A00' },
+    { name: 'Yellow', hex: '#FFD600' },
+    { name: 'Green',  hex: '#00C853' },
+    { name: 'Cyan',   hex: '#00B8D4' },
+    { name: 'Blue',   hex: '#2962FF' },
+    { name: 'Purple', hex: '#AA00FF' },
+    { name: 'Pink',   hex: '#F50057' },
+    { name: 'Teal',   hex: '#1DE9B6' },
+    { name: 'Lime',   hex: '#C6FF00' },
+  ];
+
+  // track which colours are active (all on by default)
+  const activeColors = new Set(COLORS.map((_, i) => i));
+
+  // build colour toggle buttons
+  const colourGrid = document.getElementById('colour-grid');
+  COLORS.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'colour-toggle active';
+    btn.style.background = c.hex;
+    btn.title = c.name;
+    btn.addEventListener('click', () => {
+      if (activeColors.has(i)) {
+        if (activeColors.size === 1) return; // always keep at least 1
+        activeColors.delete(i);
+        btn.classList.remove('active');
+        btn.classList.add('inactive');
+      } else {
+        activeColors.add(i);
+        btn.classList.remove('inactive');
+        btn.classList.add('active');
+      }
+    });
+    colourGrid.appendChild(btn);
+  });
+
+  const display     = document.getElementById('number-display');
+  const startScreen = document.getElementById('start-screen');
+  const startBtn    = document.getElementById('start-btn');
+  const stopBtn     = document.getElementById('stop-btn');
+  const counter     = document.getElementById('counter');
+  const repCount    = document.getElementById('rep-count');
+  const colourLabel = document.getElementById('colour-label');
+  const numMinSlider = document.getElementById('num-min');
+  const numMaxSlider = document.getElementById('num-max');
+  const numMinVal    = document.getElementById('num-min-val');
+  const numMaxVal    = document.getElementById('num-max-val');
+
+  // number range sliders
+  numMinSlider.addEventListener('input', () => {
+    if (parseInt(numMinSlider.value) > parseInt(numMaxSlider.value)) {
+      numMaxSlider.value = numMinSlider.value;
+      numMaxVal.textContent = numMinSlider.value;
+    }
+    numMinVal.textContent = numMinSlider.value;
+  });
+
+  numMaxSlider.addEventListener('input', () => {
+    if (parseInt(numMaxSlider.value) < parseInt(numMinSlider.value)) {
+      numMinSlider.value = numMaxSlider.value;
+      numMinVal.textContent = numMaxSlider.value;
+    }
+    numMaxVal.textContent = numMaxSlider.value;
+  });
+
+  let running = false;
+  let timer   = null;
+  let reps    = 0;
+  let minSec  = 1;
+  let maxSec  = 3;
+  let lastColorIdx = -1;
+  let lastNum = -1;
+
+  document.querySelectorAll('.speed-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      minSec = parseFloat(btn.dataset.min);
+      maxSec = parseFloat(btn.dataset.max);
+    });
+  });
+
+  function randomInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function randomFloat(min, max) {
+    return Math.random() * (max - min) + min;
+  }
+
+  function showNext() {
+    if (!running) return;
+
+    const numMin = parseInt(numMinSlider.value);
+    const numMax = parseInt(numMaxSlider.value);
+    const colorPool = [...activeColors];
+
+    let num, colorIdx;
+    if (numMin === numMax) {
+      num = numMin;
+    } else {
+      do { num = randomInt(numMin, numMax); } while (num === lastNum);
+    }
+    if (colorPool.length === 1) {
+      colorIdx = colorPool[0];
+    } else {
+      do { colorIdx = colorPool[randomInt(0, colorPool.length - 1)]; } while (colorIdx === lastColorIdx);
+    }
+    lastNum = num;
+    lastColorIdx = colorIdx;
+
+    const color = COLORS[colorIdx];
+
+    document.body.style.background = color.hex;
+    colourLabel.textContent = color.name;
+
+    display.classList.remove('flash-in');
+    void display.offsetWidth;
+    display.textContent = num;
+    display.classList.add('visible', 'flash-in');
+
+    reps++;
+    repCount.textContent = reps;
+
+    const delay = randomFloat(minSec, maxSec) * 1000;
+    timer = setTimeout(showNext, delay);
+  }
+
+  function startSession() {
+    running = true;
+    reps = 0;
+    lastNum = -1;
+    lastColorIdx = -1;
+    repCount.textContent = 0;
+
+    startScreen.style.opacity = '0';
+    setTimeout(() => startScreen.style.display = 'none', 400);
+
+    stopBtn.classList.add('visible');
+    counter.classList.add('visible');
+    colourLabel.classList.add('visible');
+
+    showNext();
+  }
+
+  function stopSession() {
+    running = false;
+    clearTimeout(timer);
+
+    document.body.style.background = '#0a0a0a';
+    display.classList.remove('visible', 'flash-in');
+    stopBtn.classList.remove('visible');
+    counter.classList.remove('visible');
+    colourLabel.classList.remove('visible');
+
+    startScreen.style.display = 'flex';
+    setTimeout(() => startScreen.style.opacity = '1', 20);
+  }
+
+  startBtn.addEventListener('click', startSession);
+  stopBtn.addEventListener('click', stopSession);
+</script>
+</body>
+</html>
